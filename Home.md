@@ -10,6 +10,12 @@ Welcome to the event-app wiki!
 * Sahil Fidhaullah        - sahilfidha
 
 
+## Meetings:
+* [Meeting 1](Meeting-1)
+* [Meeting 2](Meeting-2)
+
+
+
 ## Project Part 2 Deliverables
 
 * [User Stories](User-Stories)
