@@ -12,7 +12,7 @@ Welcome to the event-app wiki!
 
 ## Project Part 2 Deliverables
 
-* [Use Case Specifications](Use-Case-Specifications)
+* [User Stories](User-Stories)
 * [User Interface Mockup](User-Interface-Mockup)
 * [Project Timeline / Release Plan](Project-Timeline-Release-Plan)
 * [Glossary](Glossary)
