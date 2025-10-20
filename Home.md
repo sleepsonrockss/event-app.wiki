@@ -20,7 +20,6 @@ Welcome to the event-app wiki!
 
 * [User Stories](User-Stories)
 * [User Interface Mockup](User-Interface-Mockup)
-* [Project Timeline / Release Plan](Project-Timeline-Release-Plan)
 * [Glossary](Glossary)
 * [Work Distribution](Work-Distribution-Part-2)
 * [CRC Cards](CRC-Cards)
