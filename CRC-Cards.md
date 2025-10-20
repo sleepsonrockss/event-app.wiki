@@ -355,49 +355,6 @@
 | Request notification permission (Android 13+) | NotificationController |
 | Handle permission denials gracefully | |
 
----
-
-## Summary
-
-### Total Core Classes: 30
-
-**Model Classes (2):**
-- Event
-- Profile
-
-**View Classes / Activities (8):**
-- HomeActivity
-- EventDetailsActivity
-- QRScannerActivity
-- CreateEventActivity
-- EventManagementActivity
-- WaitingListActivity
-- InvitationActivity
-- (Admin activities omitted for brevity - can add if needed)
-
-**Controller Classes (7):**
-- EventController
-- WaitingListController
-- LotteryController
-- ProfileController
-- NotificationController
-- QRCodeController
-- PosterController
-
-**Database Classes (6 + 6 Connectors = 12):**
-- EventDB + EventDBConnector
-- WaitingListDB + WaitingListDBConnector
-- SelectionDB + SelectionDBConnector
-- ProfileDB + ProfileDBConnector
-- PosterDB + PosterDBConnector
-- NotificationDB + NotificationDBConnector
-
-**Utility Classes (2):**
-- DeviceIdProvider
-- PermissionManager
-
----
-
 ## Architecture Pattern: MVC (Model-View-Controller)
 
 **Models:** Event, Profile (data structures)
