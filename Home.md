@@ -17,6 +17,7 @@ Welcome to the event-app wiki!
 * [Project Timeline / Release Plan](Project-Timeline-Release-Plan)
 * [Glossary](Glossary)
 * [Work Distribution](Work-Distribution-Part-2)
+* [CRC Cards](CRC-Cards)
 
 ## Project Part 3 Deliverables
 
