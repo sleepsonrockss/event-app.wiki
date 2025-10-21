@@ -9,6 +9,7 @@
 * Devesh, Animesh and Gurkeerat will work on user stories, and user interface.
 * Amaan
 * Animesh to be documenting as well for the people working in the storyboarding and UI
+* Discussed interface designs and workflows
 
 
 **Action items:**
