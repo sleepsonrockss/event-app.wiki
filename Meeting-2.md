@@ -1,5 +1,3 @@
-## Meeting 2
-
 **Date:** October 18, 2025
 
 **Regrets:** None
