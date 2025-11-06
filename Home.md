@@ -28,5 +28,11 @@ Welcome to the event-app wiki!
 * [CRC Cards](CRC-Cards)
 
 ## Project Part 3 Deliverables
+* [User Stories](User-Stories)
+* [UML Class Diagram](UML-Class-Diagram)
+* [User Interface Mockup](User-Interface-Mockup)
+* [CRC Cards](CRC-Cards)
+
+
 
 
