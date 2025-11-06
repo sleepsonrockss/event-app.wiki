@@ -13,6 +13,10 @@ Welcome to the event-app wiki!
 ## Meetings:
 * [Meeting 1](Meeting-1)
 * [Meeting 2](Meeting-2)
+* [Meeting 3](Meeting-3)
+* [Meeting 4](Meeting-4)
+* [Meeting 5](Meeting-5)
+
 
 
 
