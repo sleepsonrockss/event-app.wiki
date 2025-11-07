@@ -1,6 +1,4 @@
-# UML Class Diagram
 
-## Complete System Architecture
 
 <div align="center">
 
