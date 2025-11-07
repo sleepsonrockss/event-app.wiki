@@ -17,8 +17,8 @@
 ** Current Story board flows
 
 ## Organizer
-
-
+<img width="1504" height="591" alt="image" src="https://github.com/user-attachments/assets/13644435-1f30-4102-b3f4-38a3b242ab2c" />
+<img width="1830" height="681" alt="image" src="https://github.com/user-attachments/assets/cd5fc266-24d6-4f44-b469-aaa28a16f22d" />
 
 ## Admin
 
