@@ -5,12 +5,12 @@
 | [US 01.01.01](US-01.01.01) | As an entrant, I want to join the waiting list for a specific event. | 3 | Low | **Must Have** | ✅ |
 | [US 01.01.02](US-01.01.02) | As an entrant, I want to leave the waiting list for a specific event. | 2 | Low | **Should Have** | ✅ |
 | [US 01.01.03](US-01.01.03) | As an entrant, I want to view a list of available events I can join. | 3 | Low | **Must Have** | ✅ |
-| [US 01.01.04](US-01.01.04) | As an entrant, I want to filter events based on my interests and availability. | 5 | Medium | **Could Have** | |
+| [US 01.01.04](US-01.01.04) | As an entrant, I want to filter events based on my interests and availability. | 5 | Medium | **Could Have** | ✅ |
 | [US 01.02.01](US-01.02.01) | As an entrant, I want to provide my personal information such as name, email, and phone. | 2 | Low | **Must Have** | ✅ |
 | [US 01.02.02](US-01.02.02) | As an entrant, I want to update my profile information. | 2 | Low | **Must Have** | ✅ |
-| [US 01.02.03](US-01.02.03) | As an entrant, I want to view a history of events I registered for, whether I was selected or not. | 5 | Medium | **Should Have** | |
-| [US 01.02.04](US-01.02.04) | As an entrant, I want to delete my profile if I no longer wish to use the app. | 3 | Low | **Could Have** | |
-| [US 01.04.01](US-01.04.01) | As an entrant, I want to receive a notification when I am chosen to participate. | 5 | Medium | **Should Have** | |
+| [US 01.02.03](US-01.02.03) | As an entrant, I want to view a history of events I registered for, whether I was selected or not. | 5 | Medium | **Should Have** | ✅ |
+| [US 01.02.04](US-01.02.04) | As an entrant, I want to delete my profile if I no longer wish to use the app. | 3 | Low | **Could Have** | ✅ |
+| [US 01.04.01](US-01.04.01) | As an entrant, I want to receive a notification when I am chosen to participate. | 5 | Medium | **Should Have** |  |
 | [US 01.04.02](US-01.04.02) | As an entrant, I want to receive a notification when I am not chosen. | 3 | Medium | **Should Have** | |
 | [US 01.04.03](US-01.04.03) | As an entrant, I want to opt out of notifications from organizers and admins. | 3 | Medium | **Could Have** | |
 | [US 01.05.01](US-01.05.01) | As an entrant, I want another chance to be chosen if a selected user declines. | 8 | High | **Could Have** | ✅ |
