@@ -32,6 +32,7 @@ Welcome to the event-app wiki!
 * [UML Class Diagram](UML-Class-Diagram)
 * [User Interface Mockup](User-Interface-Mockup)
 * [CRC Cards](CRC-Cards)
+* [Work Distribution](Work-Distribution-Part-3)
 
 
 
