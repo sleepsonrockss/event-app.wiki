@@ -1,347 +1,504 @@
-# LuckySpot CRC Cards
----
+# CRC Cards (Updated)
+ 
+> **Legend:** 🔄 = Modified | ✨ = New | ❌ = Removed/Pending
+
 
 ## Core Domain Classes
 
-***Class*** Event
+### Event
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Hold event metadata (name, description, time/place, posterUrl?, regOpen, regClose, capacity, waitingListLimit?, status)<br>- Report registration state: `isRegistrationOpen(now)`, `isRegistrationClosed(now)`<br>- Provide organizer summaries (waiting/selected/cancelled/attendees counts)<br>- Validate updates (e.g., `regOpen < regClose`, `capacity ≥ 0`)<br>- Track waiting list limit (optional) and enforce capacity<br>- Store generated QR code URL | - Organizer<br>- WaitingListEntry<br>- Selection<br>- EventRepository<br>- PosterStorage<br>- QRCodeGenerator<br>- WaitingListRepository |
+| • Hold event metadata (id, eventId, name, description, location, eventDate, posterUrl, capacity, status)<br>• Track registration window (registrationStartDate, registrationEndDate)<br>• Report registration state: `isRegistrationOpen(now)`, `isRegistrationClosed(now)`<br>• Provide organizer summaries (totalSelected, totalCancelled, totalAttending counts)<br>• Track entrant count and geolocation requirements<br>🔄 **Calculate cancellation rate: `getCancellationRate()`, `hasHighCancellationRate()`**<br>✨ **Store organizerId and organizerName for filtering**<br>✨ **Maintain waiting list and signed up users lists** | • User (Organizer)<br>• WaitingEntry (subcollection)<br>• EntrantRow<br>• FirebaseFirestore<br>• FirebaseStorage<br>• EventListAdapter<br>• OrganizerEventAdapter<br>• AdminEventAdapter |
 
-**Comments / Refs:**  
-- US 02.01.04, US 01.01.03, US 02.06.01–02.06.03, US 02.03.01  
+**User Stories:** US 02.01.04, US 01.01.03, US 02.06.01–02.06.03, US 02.03.01  
+**Changes:** Added cancellation rate tracking, removed QRCodeGenerator (handled in EventCreatedActivity), added adapter collaborators
 
 ---
 
-***Class*** Profile
+### User 🔄
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Represent device-identified entrant (name, email, phone?, notificationsOptIn)<br>- Maintain participation history (registered/selected outcomes)<br>- Update and delete profile (right to leave the app)<br>- Store Firebase Cloud Messaging token<br>- Track notification opt-in preferences (lottery results, event updates, admin messages) | - DeviceIdProvider<br>- ProfileRepository<br>- NotificationService<br>- PermissionManager |
+| • Represent device-identified user (userId, deviceId, name, email, phoneNumber)<br>🔄 **Support multiple roles (List<String>): entrant, organizer, admin**<br>• Track notification preferences (notificationsEnabled boolean)<br>• Maintain timestamps (createdAt, updatedAt)<br>✨ **Provide role checking methods: `isAdmin()`, `isOrganizer()`, `isEntrant()`, `hasRole(role)`**<br>✨ **Support dynamic role addition: `addRole(role)`**<br>• Update and delete profile (right to leave the app) | • UserRole (utility)<br>• ProfileSetupActivity<br>• SettingsActivity<br>• SplashActivity<br>• FirebaseAuth<br>• FirebaseFirestore<br>• UserAdapter |
 
-**Comments / Refs:**  
-- US 01.02.01–01.02.04, US 01.04.03  
+**User Stories:** US 01.02.01–01.02.04, US 01.04.03, US 01.07.01  
+**Changes:** Renamed from Profile to User, added multi-role support with helper methods, integrated with Firebase Auth
 
 ---
 
-***Class*** WaitingListEntry
+### WaitingEntry ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Record join/leave for a profile on an event (joinedAt, optional joinGeo)<br>- Prevent duplicate joins and expose presence/status<br>- Provide organizer counts and listing<br>- Enforce waiting list capacity limits | - Event<br>- Profile<br>- WaitingListRepository<br>- GeoService |
+| ✨ **Store minimal join data (userId, joinedAt timestamp)**<br>✨ **Exist as Firestore subcollection document**<br>✨ **Support join/leave operations via EventListAdapter**<br>• Prevent duplicate joins through Firestore document existence check<br>• Optional: Store join geolocation if enabled | • Event<br>• User<br>• EventListAdapter<br>• EventListAdapter.EventViewHolder<br>• FirebaseFirestore |
 
-**Comments / Refs:**  
-- US 01.01.01–01.01.02, US 01.05.04, US 02.03.01  
+**User Stories:** US 01.01.01–01.01.02, US 01.05.04  
+**Firestore Path:** `events/{eventId}/waitingList/{userId}`  
+**Changes:** Simplified DTO stored in Firestore subcollection
 
 ---
 
-***Class*** Selection
+### EntrantRow ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Represent an invitation (selectedAt, expiresAt?, status: PENDING / ACCEPTED / DECLINED / EXPIRED / CANCELLED)<br>- Manage transitions: ACCEPTED → attendees, DECLINED/EXPIRED → backfill pool<br>- Expose invitation status for entrant and organizer views<br>- Track cancellation reason and timestamp | - LotteryService<br>- SelectionRepository<br>- NotificationService<br>- Event<br>- CancellationManager |
+| ✨ **Represent entrant with selection status (uid, name, email, status, selected, selectionTimestamp)**<br>✨ **Support filtering by status (pending, accepted, declined, cancelled)**<br>✨ **Enable organizer to view and manage entrants**<br>• Track selection state and response status<br>• Provide data for EntrantsAdapter display | • EntrantsAdapter<br>• FirestoreEntrantsRepository<br>• EntrantsListViewModel<br>• OrganizerEntrantsListActivity<br>• EntrantsFilter (enum) |
 
-**Comments / Refs:**  
-- US 01.05.02, US 01.05.03, US 02.06.01–02.06.04  
+**User Stories:** US 02.02.01, US 02.06.01–02.06.04  
+**Firestore Path:** `events/{eventId}/entrants/{uid}`  
+**Changes:** New class, replaces Selection class
 
 ---
 
 ## Service Classes
 
-***Class*** LotteryService
+### QRService
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Draw N entrants without replacement after registration closes<br>- Run replacement draws on declines, cancellations, or expiry<br>- Persist results atomically and ensure idempotency<br>- Ensure cryptographically secure random selection<br>- Log lottery draw for audit trail<br>- Handle edge cases (more winners than entrants, no eligible entrants)<br>- Prevent duplicate lottery draws | - Event<br>- WaitingListRepository<br>- SelectionRepository<br>- NotificationService<br>- AnalyticsService |
+| • Parse scanned QR codes and validate event IDs<br>🔄 **Use Navigator to route to event details**<br>• Validate QR code format: `isValidEventId(eventId)`<br>✨ **Process QR content: `processQrCode(context, qrContent)`**<br>• Handle invalid QR codes with error messages | • Navigator<br>• MainActivity<br>🔄 **ZXing library (via journeyapps barcodescanner)** |
 
-**Comments / Refs:**  
-- US 02.05.02, US 02.05.03, US 01.05.01  
+**User Stories:** US 01.06.01, US 01.06.02  
+**Changes:** Simplified to focus on QR parsing and validation, delegates navigation to Navigator
 
 ---
 
-***Class*** NotificationService
+### Navigator ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Send "win/lose" notifications and organizer bulk messages<br>- Manage device tokens, notification topics, and opt-in/opt-out settings<br>- Log each notification send for admin review<br>- Request notification permissions (Android 13+)<br>- Handle notification delivery failures | - Profile<br>- LotteryService<br>- AdminService<br>- NotificationLog<br>- PermissionManager |
+| ✨ **Navigate to event details: `navigateToEventDetails(context, eventId)`**<br>✨ **Show invalid QR error: `showInvalidQrError(context)`**<br>• Centralize navigation logic for QR code flow<br>• Handle navigation parameters safely | • QRService<br>• MainActivity<br>• EventRepository (future) |
 
-**Comments / Refs:**  
-- US 01.04.01–01.04.03, US 02.05.01, US 02.07.01–02.07.03  
+**User Stories:** US 01.06.01–01.06.02  
+**Changes:** New class, extracted navigation logic from QRService
 
 ---
 
-***Class*** NotificationLog
+### ReportExporter ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Store metadata of sent notifications (audience, type, eventId, timestamp, sentBy)<br>- Provide query and filter capabilities for admin audit<br>- Link logged notifications to related event and initiator | - NotificationService<br>- AdminService |
+| ✨ **Export platform statistics to CSV**<br>✨ **Generate report with: total users, events, organizers, active events**<br>✨ **Include high cancellation events section**<br>✨ **List all events with statistics**<br>• Create timestamped report files<br>• Share reports via Intent (email, drive)<br>• Use FileProvider for secure file sharing | • AdminHomeActivity<br>• Event<br>• User<br>• FirebaseFirestore<br>• Android FileProvider |
 
-**Comments / Refs:**  
-- US 03.08.01  
+**User Stories:** US 03.13.01 (export platform usage reports)  
+**Changes:** New implementation with full CSV export functionality
 
 ---
 
-***Class*** QRService
+### PermissionManager ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Parse scanned QR/promotional codes and resolve them to eventId<br>- Trigger deep-link navigation to specific Event Details<br>- Validate QR code format and handle invalid or expired codes<br>- Request camera permissions | - EventRepository<br>- Navigator<br>- PermissionManager<br>- DeepLinkHandler |
+| ✨ **Check camera permission: `isCameraPermissionGranted(context)`**<br>✨ **Request camera permission: `requestCameraPermission(activity)`**<br>• Handle permission denial gracefully<br>• Provide permission rationale to users<br>• Support Android runtime permissions | • MainActivity<br>• QRService<br>• Android Permissions API |
 
-**Comments / Refs:**  
-- US 01.06.01, US 01.06.02  
+**User Stories:** US 01.06.01 (camera for QR scanning)  
+**Changes:** New class for centralized permission handling
 
 ---
 
-***Class*** QRCodeGenerator
+### UserRole ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Generate unique QR codes for events upon creation<br>- Encode eventId or deep link URL into QR format<br>- Provide downloadable/shareable QR code images<br>- Validate QR code generation success | - Event<br>- Organizer<br>- EventRepository |
+| ✨ **Define role constants: ENTRANT, ORGANIZER, ADMIN**<br>• Provide consistent role strings across app<br>• Support role-based routing and access control | • User<br>• SplashActivity<br>• ProfileSetupActivity<br>• All Activities |
 
-**Comments / Refs:**  
-- US 02.01.01 (generate promotional QR code)  
+**User Stories:** US 01.07.01, multi-role support  
+**Changes:** New utility class centralizing role string definitions
 
 ---
 
-***Class*** AnalyticsService
+## Repository & ViewModel Classes
+
+### EntrantsRepository (Interface) ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Track platform-wide metrics (total events, users, lottery draws)<br>- Calculate event-level statistics (cancellation rate, acceptance rate, avg waiting list size)<br>- Flag events with high cancellation rates (>30%)<br>- Generate reports for admin dashboard<br>- Calculate lottery success rates and trends | - Event<br>- Selection<br>- AdminService<br>- EventRepository<br>- SelectionRepository |
+| ✨ **Define contract for entrant data operations**<br>✨ **Listen to entrants with filters: `listenToEntrants(eventId, filter, callbacks)`**<br>✨ **Listen to entrant counts: `listenToCount(eventId, filter, callbacks)`**<br>✨ **Cancel entrants: `cancelEntrant(eventId, entrantId, reason, callbacks)`**<br>✨ **Promote from waitlist: `promoteNextFromWaitlist(eventId, callbacks)`** | • FirestoreEntrantsRepository<br>• EntrantsListViewModel<br>• EntrantsFilter |
 
-**Comments / Refs:**  
-- US 03.12.01 (flag high cancellation events)<br>- US 03.13.01 (export platform usage reports)  
+**User Stories:** US 02.02.01, US 02.05.03, US 02.06.01–02.06.04  
+**Changes:** New interface implementing Repository pattern for entrant management
 
 ---
 
-***Class*** SearchService
+### FirestoreEntrantsRepository ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Filter events by keywords (name, description)<br>- Filter events by date range, price range, category<br>- Filter events by status (open, closed, completed)<br>- Sort events (by date, name, capacity, entrant count)<br>- Return filtered/sorted event lists<br>- Handle empty search results | - EventRepository<br>- Event |
+| ✨ **Implement EntrantsRepository interface**<br>✨ **Query Firestore entrants subcollection with filters**<br>✨ **Support real-time listeners with LiveData**<br>✨ **Filter by: Selected, Pending, Accepted, Declined, Cancelled, Confirmed**<br>✨ **Handle complex queries with orderBy and whereEqualTo**<br>• Manage Firebase ListenerRegistration lifecycle<br>• Convert Firestore snapshots to EntrantRow objects | • FirebaseFirestore<br>• EntrantRow<br>• EntrantsFilter<br>• EntrantsListViewModel |
 
-**Comments / Refs:**  
-- US 01.01.04 (filter events by interests and availability)  
+**User Stories:** US 02.02.01, US 02.06.01–02.06.04  
+**Changes:** New concrete repository implementation with Firestore queries
 
 ---
 
-***Class*** ValidationService
+### EntrantsListViewModel ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Validate email format (regex pattern)<br>- Validate phone number format (optional field)<br>- Validate event dates (regOpen < regClose, future dates, minimum duration)<br>- Validate capacity (positive integer)<br>- Validate waiting list limit (if set, must be positive)<br>- Provide user-friendly validation error messages | - Profile<br>- Event<br>- Organizer<br>- ProfileRepository<br>- EventRepository |
+| ✨ **Manage UI state for entrants lists**<br>✨ **Expose LiveData observables: entrants, countLabel, loading, toast**<br>✨ **Support filter switching: `setFilter(filter)`**<br>✨ **Initialize with event ID: `init(eventId, initialFilter)`**<br>• Resubscribe to data on filter changes<br>• Handle loading states and errors<br>• Follow MVVM architecture pattern | • EntrantsRepository<br>• OrganizerEntrantsListActivity<br>• EntrantsFilter<br>• LiveData |
 
-**Comments / Refs:**  
-- US 01.02.01 (profile validation)<br>- US 02.01.04 (registration period validation)  
+**User Stories:** US 02.02.01, US 02.06.01–02.06.03  
+**Changes:** New ViewModel separating UI logic from Activity, implements MVVM pattern
 
 ---
 
-***Class*** CancellationManager
+### EntrantsFilter (Enum) ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Handle organizer cancellations of selected/confirmed entrants<br>- Record cancellation reason and timestamp<br>- Optionally trigger replacement draw<br>- Update entrant status to CANCELLED<br>- Send cancellation notifications to affected entrants<br>- Maintain cancelled entrants list | - Selection<br>- LotteryService<br>- NotificationService<br>- Organizer<br>- SelectionRepository |
+| ✨ **Define filter options: Selected, Pending, Accepted, Declined, Cancelled, Confirmed**<br>• Provide type-safe filter enumeration<br>• Support tab-based filtering in UI | • FirestoreEntrantsRepository<br>• EntrantsListViewModel<br>• OrganizerEntrantsListActivity |
 
-**Comments / Refs:**  
-- US 02.06.04 (cancel entrants who did not sign up)<br>- US 02.06.02 (see cancelled entrants list)  
+**User Stories:** US 02.06.01–02.06.04 (view different entrant states)  
+**Changes:** New enum providing type-safe filter options
 
 ---
 
-***Class*** GeoService (optional)
+## Activity Classes
+
+### SplashActivity 🔄
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Capture coarse join location when organizer requires and user consents<br>- Provide aggregated location data to organizers<br>- Handle location permission requests<br>- Validate location data quality | - WaitingListEntry<br>- Organizer<br>- MapService<br>- PermissionManager |
+| ✨ **Handle device-based authentication flow**<br>✨ **Get Android device ID (Settings.Secure.ANDROID_ID)**<br>✨ **Sign in anonymously to Firebase Auth**<br>✨ **Check if user profile exists in Firestore**<br>✨ **Route based on user role:**<br>&nbsp;&nbsp;• Admin → AdminHomeActivity<br>&nbsp;&nbsp;• Organizer → OrganizerCreateEventActivity<br>&nbsp;&nbsp;• Entrant → MainActivity<br>🔄 **Navigate to ProfileSetupActivity for new users**<br>• Show splash screen with 2-second delay | • FirebaseAuth<br>• FirebaseFirestore<br>• User<br>• UserRole<br>• ProfileSetupActivity<br>• MainActivity<br>• OrganizerCreateEventActivity<br>• AdminHomeActivity |
 
-**Comments / Refs:**  
-- US 02.02.02, US 02.02.03  
+**User Stories:** US 01.07.01 (device-based identification)  
+**Changes:** Implements complete authentication and routing logic
 
 ---
 
-***Class*** MapService (optional)
+### ProfileSetupActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Integrate with mapping API (Google Maps)<br>- Display entrant join locations on interactive map<br>- Show heatmap visualization of entrant density<br>- Handle map permissions and loading states<br>- Provide map clustering for dense areas | - GeoService<br>- Organizer<br>- WaitingListEntry |
+| ✨ **Collect user information (name, email, phone)**<br>✨ **Allow role selection via checkboxes (Entrant, Organizer)**<br>✨ **Validate input (email format, non-empty name)**<br>✨ **Create User object and save to Firestore**<br>✨ **Route to appropriate home screen based on selected role**<br>• Handle Firebase Auth user creation<br>• Store device ID with user profile | • FirebaseAuth<br>• FirebaseFirestore<br>• User<br>• UserRole<br>• MainActivity<br>• OrganizerCreateEventActivity |
 
-**Comments / Refs:**  
-- US 02.02.02 (see map where entrants joined)  
+**User Stories:** US 01.02.01 (provide personal information)  
+**Changes:** New activity for first-time user onboarding
 
 ---
 
-***Class*** PermissionManager
+### MainActivity 🔄
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Request and check camera permission (QR scanning)<br>- Request and check location permission (geolocation)<br>- Request and check notification permission (Android 13+)<br>- Handle permission denial gracefully with explanations<br>- Provide permission rationale to users<br>- Check if permissions are granted before operations | - QRService<br>- GeoService<br>- NotificationService<br>- Profile |
+| ✨ **Serve as entrant home screen**<br>✨ **Launch QR code scanner with camera permission**<br>✨ **Process scanned QR codes via QRService**<br>• Navigate to EntrantBrowseEventsActivity<br>• Navigate to SettingsActivity<br>🔄 **Handle ActivityResultLaunchers for permissions and QR scanning**<br>✨ **Use ZXing ScanContract for QR scanning** | • QRService<br>• Navigator<br>• PermissionManager<br>• EntrantBrowseEventsActivity<br>• SettingsActivity<br>• ZXing library |
 
-**Comments / Refs:**  
-- US 01.06.01 (camera for QR)<br>- US 02.02.03 (geolocation requirement)<br>- Android runtime permissions  
-
----
+**User Stories:** US 01.06.01 (scan QR code)  
+**Changes:** Integrated QR scanning, proper permission handling, navigation
 
 ---
 
-## User Role Classes
-
-***Class*** Organizer
+### EntrantBrowseEventsActivity 🔄
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Create and edit events; set registration window and capacity; publish or unpublish events<br>- Upload or update event posters<br>- View waiting, selected, cancelled, and attendee lists<br>- Export CSV of participants; send bulk messages to entrants<br>- Generate and download QR codes<br>- View event analytics (acceptance rate, cancellation rate)<br>- Set waiting list capacity limits<br>- Conduct lottery draws and draw replacements<br>- Cancel non-responsive entrants | - EventRepository<br>- PosterStorage<br>- WaitingListRepository<br>- SelectionRepository<br>- CsvExporter<br>- NotificationService<br>- QRCodeGenerator<br>- AnalyticsService<br>- LotteryService<br>- CancellationManager<br>- ValidationService |
+| • Display list of available events in RecyclerView<br>✨ **Support search functionality via EditText**<br>• Filter events by search query<br>✨ **Load events from Firestore**<br>✨ **Use EventListAdapter to display events**<br>• Show join/leave buttons for each event<br>• Navigate back to MainActivity | • EventListAdapter<br>• Event<br>• FirebaseFirestore<br>• RecyclerView<br>• MainActivity |
 
-**Comments / Refs:**  
-- US 02.01.01, US 02.01.04, US 02.02.01–02.02.03, US 02.03.01, US 02.05.01–02.05.03, US 02.06.01–02.06.05  
+**User Stories:** US 01.01.03 (browse events), US 01.01.04 (filter events)  
+**Changes:** Added search, proper Firestore integration, adapter usage
 
 ---
 
-***Class*** AdminService
+### SettingsActivity 🔄
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Browse or remove events, profiles, and images<br>- Remove or restrict organizers who violate policy<br>- Review notification logs and system activity<br>- View platform statistics and analytics<br>- Flag problematic events (high cancellation rates)<br>- Export platform usage reports<br>- Audit geolocation usage for privacy compliance | - EventRepository<br>- ProfileRepository<br>- PosterStorage<br>- NotificationLog<br>- AnalyticsService<br>- GeoService |
+| • Display and update user profile (name, email, phone)<br>✨ **Load profile from Firestore**<br>✨ **Save profile updates to Firestore**<br>✨ **Display joined events history in RecyclerView**<br>✨ **Load events from waiting list subcollections**<br>✨ **Delete profile from Firestore (with cleanup)**<br>✨ **Remove user from all event waiting lists**<br>• Sign out user after profile deletion<br>• Navigate to home screen after deletion | • FirebaseAuth<br>• FirebaseFirestore<br>• User<br>• Event<br>• JoinedEventsAdapter<br>• RecyclerView<br>• MainActivity |
 
-**Comments / Refs:**  
-- US 03.01.01–03.07.01, US 03.08.01, US 03.12.01, US 03.13.01  
+**User Stories:** US 01.02.02 (update profile), US 01.02.03 (event history), US 01.02.04 (delete profile)  
+**Changes:** Complete profile management with history and deletion
 
 ---
 
-## Storage & Repository Classes
-
-***Class*** PosterStorage
+### OrganizerCreateEventActivity 🔄
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Upload or replace poster images and return stable URLs<br>- List and browse poster images for organizers/admins<br>- Support deletion of images<br>- Enforce file type and size constraints<br>- Compress images before upload<br>- Handle upload failures and retries | - Event<br>- Organizer<br>- AdminService<br>- ImageValidator |
+| ✨ **Display organizer's events in RecyclerView**<br>✨ **Provide Create Event button**<br>✨ **Provide View Entrants button**<br>✨ **Provide Send Notification button (TODO)**<br>✨ **Support search, filter, sort controls (TODO)**<br>• Load events from Firestore<br>• Navigate to CreateEventActivity<br>• Navigate to OrganizerEntrantsListActivity | • FirebaseFirestore<br>• OrganizerEventAdapter<br>• Event<br>• CreateEventActivity<br>• OrganizerEntrantsListActivity<br>• RecyclerView |
 
-**Comments / Refs:**  
-- US 02.04.01–02.04.02, US 03.03.01, US 03.06.01  
+**User Stories:** US 02.01.01 (create event), US 02.02.01 (view entrants)  
+**Changes:** Organizer dashboard with event management
 
 ---
 
-***Class*** ImageValidator
+### CreateEventActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Validate image file types (JPG, PNG only)<br>- Enforce maximum file size (5MB)<br>- Compress images if needed before upload<br>- Reject invalid or corrupted images<br>- Provide validation error messages | - PosterStorage<br>- Organizer |
+| ✨ **Collect event details (name, location, capacity)**<br>✨ **Upload event poster to Firebase Storage**<br>✨ **Set event dates and times via DatePicker/TimePicker**<br>✨ **Set registration window (open/close dates)**<br>✨ **Toggle geolocation requirement via Switch**<br>✨ **Save complete Event to Firestore**<br>✨ **Navigate to EventCreatedActivity with event ID**<br>• Handle image selection from gallery<br>• Validate all inputs before saving | • FirebaseFirestore<br>• FirebaseStorage<br>• Event<br>• EventCreatedActivity<br>• DatePickerDialog<br>• TimePickerDialog |
 
-**Comments / Refs:**  
-- US 02.04.01, US 03.03.01 (image upload validation)  
+**User Stories:** US 02.01.01 (create event), US 02.01.04 (set registration period), US 02.04.01 (upload poster), US 02.02.03 (geolocation)  
+**Changes:** New activity with complete event creation flow
 
 ---
 
-***Class*** DeviceIdProvider
+### EventCreatedActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Provide stable device-based identity for login-less profiles<br>- Detect first-run vs returning users<br>- Surface device integrity or validation checks<br>- Handle device ID persistence across app reinstalls | - ProfileRepository<br>- Profile |
+| ✨ **Generate QR code for event using ZXing**<br>✨ **Display generated QR code**<br>✨ **Provide Done, Save, Share buttons**<br>✨ **Save QR code to device gallery**<br>✨ **Share QR code via Intent (TODO)**<br>• Encode event data into QR format<br>• Handle QR generation errors | • Event<br>• ZXing BarcodeEncoder<br>• MediaStore (for saving)<br>• Android Gallery |
 
-**Comments / Refs:**  
-- US 01.07.01 (device-based identification)  
+**User Stories:** US 02.01.01 (generate QR code)  
+**Changes:** New activity for QR code generation and display
 
 ---
 
-***Class*** EventRepository
+### OrganizerEntrantsListActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - CRUD operations for events; publish/unpublish events<br>- Fetch event lists and event details<br>- Query by registration state or time; provide organizer dashboards/summaries<br>- Persist event data to Firebase (events, attendees, etc.)<br>- Handle real-time event updates<br>- Support filtering and sorting | - Event<br>- Organizer<br>- WaitingListRepository<br>- SelectionRepository<br>- SearchService<br>- AnalyticsService |
+| ✨ **Display entrants in RecyclerView with tabs**<br>✨ **Support filtering: Selected, Pending, Confirmed, Cancelled**<br>✨ **Show entrant count labels**<br>✨ **Allow cancelling individual entrants**<br>✨ **Use EntrantsListViewModel for data management**<br>✨ **Use EntrantsAdapter for display**<br>• Handle loading states<br>• Show error messages via Toast | • EntrantsListViewModel<br>• EntrantsAdapter<br>• EntrantRow<br>• EntrantsFilter<br>• FirestoreEntrantsRepository<br>• RecyclerView<br>• TabLayout |
 
-**Comments / Refs:**  
-- Firebase data storage for events  
+**User Stories:** US 02.02.01 (view waiting list), US 02.06.01 (view selected), US 02.06.03 (view confirmed), US 02.06.04 (cancel entrants)  
+**Changes:** New activity with complete entrant management using MVVM pattern
 
 ---
 
-***Class*** ProfileRepository
+### AdminHomeActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - CRUD profiles keyed by deviceId<br>- Manage notification tokens for delivery<br>- Retrieve or update participation history<br>- Delete profile data upon user request (GDPR compliance)<br>- Handle profile data validation | - Profile<br>- DeviceIdProvider<br>- NotificationService<br>- ValidationService |
+| ✨ **Display platform statistics dashboard**<br>✨ **Show: total events, users, organizers, active events**<br>✨ **Display flagged high-cancellation events**<br>✨ **Provide Browse Events button**<br>✨ **Provide Browse Users button**<br>✨ **Provide Browse Images button**<br>✨ **Provide Generate Reports button**<br>✨ **Export platform report via ReportExporter**<br>• Load statistics from Firestore<br>• Navigate to admin browsing activities | • FirebaseFirestore<br>• Event<br>• User<br>• ReportExporter<br>• AdminBrowseEventsActivity<br>• AdminBrowseUsersActivity<br>• AdminBrowseImagesActivity |
 
-**Comments / Refs:**  
-- US 01.02.01–01.02.04  
+**User Stories:** US 03.04.01 (browse events), US 03.05.01 (browse profiles), US 03.13.01 (generate reports)  
+**Changes:** New activity serving as admin dashboard with statistics
 
 ---
 
-***Class*** WaitingListRepository
+### AdminBrowseEventsActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Handle join/leave operations with conflict prevention (idempotent joins)<br>- Count and list waiting entrants<br>- Compute remaining pool for lottery draws<br>- Persist optional geo fields for join locations<br>- Enforce waiting list capacity limits<br>- Prevent duplicate entries | - WaitingListEntry<br>- Event<br>- Profile<br>- LotteryService |
+| ✨ **Display all events in RecyclerView**<br>✨ **Support search by name/organizer**<br>✨ **Filter by status (All, Active, Inactive, Completed)**<br>✨ **Sort by: name, date, entrant count**<br>✨ **Navigate to AdminEventDetailsActivity on click**<br>• Load all events from Firestore<br>• Show event metadata (name, organizer, date, status, entrant count) | • FirebaseFirestore<br>• AdminEventAdapter<br>• Event<br>• AdminEventDetailsActivity<br>• RecyclerView<br>• ChipGroup<br>• TextInputEditText |
 
-**Comments / Refs:**  
-- US 01.01.01–01.01.02, US 02.03.01, US 02.05.01  
+**User Stories:** US 03.01.01 (remove events), US 03.04.01 (browse events)  
+**Changes:** New activity for admin event browsing with search/filter/sort
 
 ---
 
-***Class*** SelectionRepository
+### AdminEventDetailsActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Persist selection entries<br>- Update status on accept/decline/cancel/expiry<br>- Provide queries for "remaining pool" vs "already selected"<br>- Return finalized attendee list for export or check-in<br>- Track selection history for analytics<br>- Handle concurrent status updates atomically | - Selection<br>- LotteryService<br>- Event<br>- CancellationManager<br>- AnalyticsService |
+| ✨ **Display detailed event information**<br>✨ **Show event poster (if available)**<br>✨ **Display organizer, dates, capacity, entrant count**<br>✨ **Show warning for high cancellation events**<br>✨ **Provide Delete Event button**<br>✨ **Delete event from Firestore with confirmation**<br>• Load event details by ID<br>• Use Glide for image loading | • FirebaseFirestore<br>• Event<br>• Glide<br>• MaterialButton<br>• AlertDialog |
 
-**Comments / Refs:**  
-- US 01.05.02–01.05.03, US 02.06.01–02.06.03  
+**User Stories:** US 03.01.01 (remove events), US 03.04.01 (browse events)  
+**Changes:** New activity to view and delete individual events
 
 ---
 
-## Utility Classes
-
-***Class*** CsvExporter
+### AdminBrowseUsersActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Generate CSV files for attendee/selected/cancelled lists<br>- Validate columns and delimiters<br>- Handle large lists efficiently (pagination)<br>- Provide save/share functionality<br>- Format data appropriately (escape commas, quotes) | - Organizer<br>- SelectionRepository<br>- EventRepository<br>- AdminService |
+| ✨ **Display all users in RecyclerView**<br>✨ **Show user info: name, email, roles**<br>✨ **Provide delete functionality per user**<br>✨ **Confirm before deletion**<br>✨ **Delete user from Firestore**<br>• Show empty state when no users<br>• Support organizer removal (US 03.07.01) | • FirebaseFirestore<br>• UserAdapter<br>• User<br>• RecyclerView<br>• AlertDialog |
 
-**Comments / Refs:**  
-- US 02.06.05 (export final list in CSV)  
+**User Stories:** US 03.02.01 (remove profiles), US 03.05.01 (browse profiles), US 03.07.01 (remove organizers)  
+**Changes:** New activity for admin user management
 
 ---
 
-***Class*** Navigator
+### AdminBrowseImagesActivity ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Centralize navigation routes within the application (e.g., QR scan → Event Details screen)<br>- Support passing parameters safely between screens<br>- Provide fallback navigation to handle invalid states or missing data<br>- Handle deep link navigation<br>- Maintain navigation history/back stack | - QRService<br>- EventRepository<br>- DeepLinkHandler |
+| ✨ **Display all uploaded images in grid**<br>✨ **Show event poster images**<br>✨ **Provide delete functionality per image**<br>✨ **Delete from Firebase Storage**<br>• Load images from Storage<br>• Use Glide for image loading | • FirebaseStorage<br>• ImageAdapter<br>• Glide<br>• RecyclerView<br>• GridLayoutManager |
 
-**Comments / Refs:**  
-- US 01.06.01–01.06.02  
+**User Stories:** US 03.03.01 (remove images), US 03.06.01 (browse images)  
+**Changes:** New activity for admin image management
 
 ---
 
-***Class*** ErrorHandler
+## Adapter Classes
+
+### EventListAdapter ✨
 
 | **Responsibilities** | **Collaborators** |
 |----------------------|-------------------|
-| - Catch and log application errors<br>- Display user-friendly error messages<br>- Handle network errors (offline mode)<br>- Handle Firebase errors (permission denied, timeout)<br>- Provide retry mechanisms for transient failures<br>- Report crashes to Firebase Crashlytics | - All repositories<br>- All services |
+| ✨ **Bind Event objects to RecyclerView**<br>✨ **Display event name, description, status**<br>✨ **Show Join/Leave waiting list button**<br>✨ **Check waiting list status from Firestore**<br>✨ **Create WaitingEntry on join**<br>✨ **Delete WaitingEntry on leave**<br>✨ **Use nested EventViewHolder class** | • Event<br>• WaitingEntry<br>• FirebaseFirestore<br>• RecyclerView<br>• EntrantBrowseEventsActivity |
 
-**Comments / Refs:**  
-- General error handling and user experience  
-
----
-
-
-## Class Organization Summary
-
-### Critical Path (Must Implement for Halfway Checkpoint):
-1. Event, Profile, WaitingListEntry, Selection
-2. EventRepository, ProfileRepository, WaitingListRepository, SelectionRepository
-3. LotteryService, NotificationService
-4. QRService, QRCodeGenerator
-5. Organizer, Navigator
-6. ValidationService, PermissionManager
-
-### Secondary Priority (Complete System):
-7. AdminService, AnalyticsService
-8. PosterStorage, ImageValidator
-9. CancellationManager, SearchService
-10. NotificationLog, CsvExporter
-11. DeviceIdProvider, ErrorHandler
-
-### Optional:
-12. GeoService, MapService
+**User Stories:** US 01.01.01 (join), US 01.01.02 (leave), US 01.01.03 (browse)  
+**Changes:** New adapter for entrant event list with join/leave functionality
 
 ---
 
-*Last Updated: Project Part 2 - Initial Design Phase*
+### EventListAdapter.EventViewHolder ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Hold references to item views (tvName, tvDescription, tvStatus, btnJoinLeave)**<br>✨ **Bind Event data to views**<br>✨ **Handle join/leave button clicks**<br>✨ **Check waiting list membership**<br>✨ **Update button text based on status** | • Event<br>• WaitingEntry<br>• FirebaseFirestore<br>• EventListAdapter |
+
+**User Stories:** US 01.01.01, US 01.01.02  
+**Changes:** New ViewHolder as inner class for event items
+
+---
+
+### OrganizerEventAdapter ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Bind Event objects for organizer view**<br>✨ **Display event name, details, attendee count**<br>✨ **Track selected event**<br>✨ **Handle event item clicks**<br>✨ **Update list dynamically: `submitList(events)`** | • Event<br>• OrganizerCreateEventActivity<br>• RecyclerView |
+
+**User Stories:** Organizer event management  
+**Changes:** New adapter for organizer's event list
+
+---
+
+### AdminEventAdapter ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Bind Event objects for admin view**<br>✨ **Display comprehensive event info**<br>✨ **Handle event clicks for details**<br>✨ **Support list updates: `submitList(events)`** | • Event<br>• AdminBrowseEventsActivity<br>• AdminEventDetailsActivity<br>• RecyclerView |
+
+**User Stories:** US 03.04.01 (browse events)  
+**Changes:** New adapter for admin event browsing
+
+---
+
+### UserAdapter ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Bind User objects to RecyclerView**<br>✨ **Display user name, email, roles**<br>✨ **Handle delete button clicks**<br>✨ **Invoke callback for user deletion** | • User<br>• AdminBrowseUsersActivity<br>• RecyclerView |
+
+**User Stories:** US 03.05.01 (browse profiles), US 03.02.01 (remove profiles)  
+**Changes:** New adapter for admin user list
+
+---
+
+### EntrantsAdapter ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Bind EntrantRow objects to RecyclerView**<br>✨ **Display entrant name, email, status**<br>✨ **Show selection state (selected badge)**<br>✨ **Handle action button clicks (cancel)**<br>✨ **Update list dynamically: `submitList(entrants)`** | • EntrantRow<br>• OrganizerEntrantsListActivity<br>• RecyclerView |
+
+**User Stories:** US 02.02.01, US 02.06.01–02.06.04  
+**Changes:** New adapter for organizer entrants list with actions
+
+---
+
+### JoinedEventsAdapter ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Bind Event objects for settings history view**<br>✨ **Display joined event names**<br>✨ **Provide Leave button per event**<br>✨ **Delete from waiting list on leave**<br>✨ **Update list after leave** | • Event<br>• SettingsActivity<br>• FirebaseFirestore<br>• RecyclerView |
+
+**User Stories:** US 01.02.03 (event history), US 01.01.02 (leave)  
+**Changes:** New adapter for user's joined events history
+
+---
+
+## Firebase Classes
+
+### FirebaseAuth ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Provide singleton instance**<br>✨ **Handle anonymous authentication**<br>✨ **Manage current user session**<br>✨ **Sign out users** | • SplashActivity<br>• ProfileSetupActivity<br>• SettingsActivity |
+
+**User Stories:** US 01.07.01 (device-based auth)  
+**Changes:** External service - Firebase Authentication SDK
+
+---
+
+### FirebaseFirestore ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Provide singleton instance**<br>✨ **CRUD operations on collections (users, events)**<br>✨ **Handle subcollections (waitingList, entrants)**<br>✨ **Support real-time listeners**<br>✨ **Execute queries with filters and sorting** | • All Activities<br>• All Repositories<br>• All Adapters |
+
+**User Stories:** Data persistence layer  
+**Changes:** External service - Cloud Firestore SDK
+
+---
+
+### FirebaseStorage ✨
+
+| **Responsibilities** | **Collaborators** |
+|----------------------|-------------------|
+| ✨ **Provide singleton instance**<br>✨ **Upload image files to cloud storage**<br>✨ **Generate download URLs**<br>✨ **Delete stored files**<br>✨ **Store event posters in /posters path** | • CreateEventActivity<br>• AdminBrowseImagesActivity |
+
+**User Stories:** US 02.04.01 (upload poster), US 03.03.01 (remove images)  
+**Changes:** External service - Firebase Cloud Storage SDK
+
+---
+
+## Summary of Changes
+
+### 🔄 Modified Classes
+
+| Class | Key Changes |
+|-------|-------------|
+| **Profile → User** | Renamed, added multi-role support with `isAdmin()`, `isOrganizer()`, `isEntrant()` helper methods |
+| **WaitingListEntry → WaitingEntry** | Simplified to DTO in Firestore subcollection at `events/{eventId}/waitingList/{userId}` |
+| **Selection → EntrantRow** | Restructured for organizer entrant management with status tracking |
+| **Event** | Added `getCancellationRate()`, `hasHighCancellationRate()`, organizerName field |
+| **SplashActivity** | Complete auth flow with device ID, Firebase Auth, and role-based routing |
+| **MainActivity** | QR scanning with ZXing, proper permission handling via PermissionManager |
+| **All Activities** | Integrated with Firebase, proper adapter usage, real-time listeners |
+
+### ✨ New Classes
+
+#### Services & Utilities
+- **Navigator** - Extracted navigation logic for QR flow
+- **ReportExporter** - CSV export with platform metrics and statistics
+- **PermissionManager** - Centralized camera/notification permission handling
+- **UserRole** - Role constants utility (ENTRANT, ORGANIZER, ADMIN)
+
+#### Repository Pattern (MVVM)
+- **EntrantsRepository** (Interface) - Repository pattern contract
+- **FirestoreEntrantsRepository** - Concrete Firestore implementation
+- **EntrantsListViewModel** - ViewModel with LiveData for organizer entrants
+- **EntrantsFilter** (Enum) - Type-safe filter options
+
+#### Adapters (6 new)
+- **EventListAdapter** + EventViewHolder - Entrant event browsing with join/leave
+- **OrganizerEventAdapter** - Organizer's event list
+- **AdminEventAdapter** - Admin event browsing
+- **UserAdapter** - Admin user management
+- **EntrantsAdapter** - Organizer entrant list with actions
+- **JoinedEventsAdapter** - User's event history
+
+#### Activities (9 new)
+**Entrant:**
+- **ProfileSetupActivity** - First-time user onboarding
+
+**Organizer:**
+- **CreateEventActivity** - Complete event creation with posters
+- **EventCreatedActivity** - QR code generation and display
+- **OrganizerEntrantsListActivity** - Manage entrants with MVVM
+
+**Admin:**
+- **AdminHomeActivity** - Dashboard with platform statistics
+- **AdminBrowseEventsActivity** - Browse/search/filter/sort events
+- **AdminEventDetailsActivity** - View and delete events
+- **AdminBrowseUsersActivity** - User management
+- **AdminBrowseImagesActivity** - Image management
+
+#### Firebase Integration
+- **FirebaseAuth** - Anonymous authentication
+- **FirebaseFirestore** - Real-time database with subcollections
+- **FirebaseStorage** - Event poster storage
+
+### ❌ Removed/Not Yet Implemented
+
+| Class | Status |
+|-------|--------|
+| **LotteryService** | ❌ To be implemented - lottery drawing logic |
+| **NotificationService** | ❌ To be implemented - push notifications (FCM) |
+| **NotificationLog** | ❌ To be implemented - admin notification audit |
+| **GeoService/MapService** | ⚠️ Optional features - geolocation tracking |
+| **SearchService** | ✅ Implemented inline in activities |
+| **ValidationService** | ✅ Implemented inline in activities |
+| **CancellationManager** | ✅ Logic in FirestoreEntrantsRepository |
+| **DeviceIdProvider** | ✅ Implemented inline in SplashActivity |
+| **ErrorHandler** | ⚠️ Basic try-catch, not centralized yet |
+| **CsvExporter** | ✅ Renamed to ReportExporter |
+| **ImageValidator** | ✅ Implemented inline in CreateEventActivity |
+| **AnalyticsService** | ⚠️ Partially implemented (cancellation rate in Event) |
+| **QRCodeGenerator** | ✅ Implemented in EventCreatedActivity |
+
+
+
+---
