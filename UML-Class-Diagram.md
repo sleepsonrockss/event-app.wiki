@@ -14,5 +14,5 @@
 
 </div>
 
-> 💡 **Tip:** Click the image to view in full screen, then use your browser's zoom controls
+> 💡 **Tip:** Click the image to view in full screen, then use your browser's zoom controls or drag the image and open it in a new tab
 
