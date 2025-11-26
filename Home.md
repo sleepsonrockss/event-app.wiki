@@ -15,6 +15,9 @@ Welcome to the event-app wiki!
 * [Meeting 2](Meeting-2)
 * [Meeting 3](Meeting-3)
 * [Meeting 4](Meeting-4)
+* [Meeting 5](Meeting-5)
+* [Meeting 6](Meeting-6)
+* [Meeting 7](Meeting-7)
 
 
 
@@ -33,6 +36,13 @@ Welcome to the event-app wiki!
 * [User Interface Mockup](User-Interface-Mockup)
 * [CRC Cards](CRC-Cards)
 * [Work Distribution](Work-Distribution-Part-3)
+
+## Project Part 4 Deliverables
+* [User Stories](User-Stories)
+* [UML Class Diagram](UML-Class-Diagram)
+* [User Interface Mockup](User-Interface-Mockup)
+* [CRC Cards](CRC-Cards)
+* [Work Distribution](Work-Distribution-Part-4)
 
 
 
