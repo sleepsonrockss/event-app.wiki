@@ -10,7 +10,7 @@
 | [US 01.02.02](US-01.02.02) | As an entrant, I want to update my profile information. | 2 | Low | **Must Have** | ✅ |
 | [US 01.02.03](US-01.02.03) | As an entrant, I want to view a history of events I registered for, whether I was selected or not. | 5 | Medium | **Should Have** | ✅ |
 | [US 01.02.04](US-01.02.04) | As an entrant, I want to delete my profile if I no longer wish to use the app. | 3 | Low | **Could Have** | ✅ |
-| [US 01.04.01](US-01.04.01) | As an entrant, I want to receive a notification when I am chosen to participate. | 5 | Medium | **Should Have** |  |
+| [US 01.04.01](US-01.04.01) | As an entrant, I want to receive a notification when I am chosen to participate. | 5 | Medium | **Should Have** | ✅ |
 | [US 01.04.02](US-01.04.02) | As an entrant, I want to receive a notification when I am not chosen. | 3 | Medium | **Should Have** | |
 | [US 01.04.03](US-01.04.03) | As an entrant, I want to opt out of notifications from organizers and admins. | 3 | Medium | **Could Have** | |
 | [US 01.05.01](US-01.05.01) | As an entrant, I want another chance to be chosen if a selected user declines. | 8 | High | **Could Have** | |
