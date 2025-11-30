@@ -24,12 +24,11 @@
 | [US 01.08.01](US-01.08.01) | As an entrant, I want accessibility options (e.g., large text, high contrast). | 3 | Low | **Could Have** | ✅ |
 | [US 01.08.02](US-01.08.02) | As an entrant, I want to receive a reminder notification shortly before my event. | 5 | Medium | **Should Have** | ✅ |
 | [US 01.08.03](US-01.08.03) | As an entrant, I want to mark events as favorites for quick access. | 3 | Low | **Could Have** | ✅ |
-| [US 01.08.04](US-01.08.04) | As an entrant, I want to view organizer ratings or reviews before joining an event. | 5 | Medium | **Should Have** | |
 | [US 01.08.05](US-01.08.05) | As an entrant, I want to receive a summary of my lottery outcomes. | 6 | Low | **Should Have** | ✅ |
 | [US 02.01.01](US-02.01.01) | As an organizer, I want to create a new event and generate a promotional QR code. | 8 | High | **Must Have** | ✅ |
 | [US 02.01.04](US-02.01.04) | As an organizer, I want to set a registration start and end period. | 3 | Low | **Must Have** | ✅ |
 | [US 02.02.01](US-02.02.01) | As an organizer, I want to view the list of entrants who joined my event. | 5 | Medium | **Must Have** | ✅ |
-| [US 02.02.02](US-02.02.02) | As an organizer, I want to see on a map where entrants joined from. | 8 | High | **Could Have** | |
+| [US 02.02.02](US-02.02.02) | As an organizer, I want to see on a map where entrants joined from. | 8 | High | **Could Have** | ✅ |
 | [US 02.02.03](US-02.02.03) | As an organizer, I want to enable or disable geolocation for my event. | 5 | High | **Could Have** | ✅ |
 | [US 02.03.01](US-02.03.01) | As an organizer, I want to limit the number of entrants who can join the waiting list. | 3 | Low | **Should Have** | ✅ |
 | [US 02.04.01](US-02.04.01) | As an organizer, I want to upload an event poster image. | 3 | Low | **Must Have** | ✅ | 
@@ -60,65 +59,5 @@
 
 ## Summary Statistics
 
-**Total User Stories:** 54  
-**Completed at Halfway Checkpoint:** 27 ✅
-
-### Completion by Role:
-- **Entrant Stories (US 01.x.x):** 11/24 completed (46%)
-- **Organizer Stories (US 02.x.x):** 8/17 completed (47%)
-- **Administrator Stories (US 03.x.x):** 8/13 completed (62%)
-
-### Completed Stories Breakdown:
-
-#### ✅ Entrant Stories (11 completed):
-- US 01.01.01 - Join waiting list
-- US 01.01.02 - Leave waiting list
-- US 01.01.03 - Browse available events
-- US 01.01.04 - Filter events by interests
-- US 01.02.01 - Provide personal information
-- US 01.02.02 - Update profile information
-- US 01.02.03 - View event history
-- US 01.02.04 - Delete profile
-- US 01.06.01 - Scan QR code to view event
-- US 01.06.02 - Sign up from event details
-- US 01.07.01 - Device-based identification
-
-#### ✅ Organizer Stories (8 completed):
-- US 02.01.01 - Create event & generate QR code
-- US 02.01.04 - Set registration period
-- US 02.02.01 - View waiting list entrants
-- US 02.02.03 - Enable/disable geolocation
-- US 02.03.01 - Limit waiting list capacity
-- US 02.04.01 - Upload event poster
-- US 02.05.03 - Draw replacement entrants
-- US 02.06.01 - View chosen entrants
-- US 02.06.02 - View cancelled entrants
-
-#### ✅ Administrator Stories (8 completed):
-- US 03.01.01 - Remove events
-- US 03.02.01 - Remove profiles
-- US 03.03.01 - Remove images
-- US 03.04.01 - Browse all events
-- US 03.05.01 - Browse all profiles
-- US 03.06.01 - Browse uploaded images
-- US 03.12.01 - Flag high cancellation events
-- US 03.13.01 - Export platform reports
-
-### By Priority (Completed/Total):
-- **Must Have:** 8/10 (80%) ✅
-- **Should Have:** 9/25 (36%)
-- **Could Have:** 10/19 (53%)
-
-### By Risk Level (Completed/Total):
-- **Low:** 20/35 (57%)
-- **Medium:** 5/15 (33%)
-- **High:** 2/4 (50%)
-
-### Remaining High-Priority Stories for Final Submission:
-- US 01.04.01 - Notification when chosen (Must complete)
-- US 01.05.02 - Accept invitation (Should Have)
-- US 01.05.03 - Decline invitation (Should Have)
-- US 02.05.01 - Send notifications to winners (Should Have)
-- US 02.06.03 - View confirmed entrants (Should Have)
-- US 02.06.04 - Cancel non-responsive entrants (Should Have)
-- US 02.06.05 - Export CSV (Should Have)
+**Total User Stories:** 52  
+**Completed at Halfway Checkpoint:** 27
