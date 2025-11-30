@@ -38,7 +38,7 @@ Welcome to the event-app wiki!
 * [Work Distribution](Work-Distribution-Part-3)
 
 ## Project Part 4 Deliverables
-* [User Stories](User-Stories)
+* [User Stories](User-Stories-Part-4)
 * [UML Class Diagram](UML-Class-Diagram)
 * [User Interface Mockup](User-Interface-Mockup)
 * [CRC Cards](CRC-Cards)
