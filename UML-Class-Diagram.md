@@ -2,7 +2,7 @@
 
 <div align="center">
 
-### 🎯 LuckySpot Event Lottery System - UML Class Diagram
+### LuckySpot Event Lottery System - UML Class Diagram Final
 
 </div>
 
