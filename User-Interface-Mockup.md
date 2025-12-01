@@ -1,5 +1,12 @@
 
 ## User Interface Screens
+<img width="176" height="376" alt="Screenshot 2025-12-01 at 4 20 30 PM" src="https://github.com/user-attachments/assets/db263d77-a318-4d1b-9344-21e219dc64d7" />
+
+<img width="234" height="468" alt="Screenshot 2025-12-01 at 4 23 36 PM" src="https://github.com/user-attachments/assets/84308f43-b11e-4be3-9c8b-e92230841a41" />
+
+
+
+
 <img width="543" height="415" alt="Screenshot 2025-12-01 at 4 07 25 PM" src="https://github.com/user-attachments/assets/b799999f-46af-481d-9d5b-12d73bcd052e" />
 <img width="574" height="469" alt="Screenshot 2025-12-01 at 4 08 12 PM" src="https://github.com/user-attachments/assets/1625f097-2f8f-431c-9db0-b625504513b3" />
 <img width="707" height="486" alt="Screenshot 2025-12-01 at 4 08 33 PM" src="https://github.com/user-attachments/assets/4c7a9bd4-5f97-4ccc-9340-947c7962364f" />
