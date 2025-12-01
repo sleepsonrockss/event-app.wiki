@@ -10,7 +10,7 @@
 
 <div style="overflow-x: auto; white-space: nowrap;">
 
-![UML Class Diagram](https://github.com/CMPUT301F25spider/event-app/blob/main/docs/diagram/UML_class_diagram_Part4.svg)
+![UML Class Diagram](https://github.com/CMPUT301F25spider/event-app/blob/main/docs/diagram/UML_Class_Diagram_Part4.svg)
 
 </div>
 
