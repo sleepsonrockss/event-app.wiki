@@ -26,3 +26,8 @@
 ## Admin
 
 <img width="1084" height="802" alt="image_2025-11-07_152848313" src="https://github.com/user-attachments/assets/53d3d5cb-6c89-454e-b25d-bb2e54e99853" />
+
+## User Interface Screens
+
+<img width="955" height="778" alt="image" src="https://github.com/user-attachments/assets/38e03dc6-a1bc-407c-96d5-60a1c81e4d41" />
+
