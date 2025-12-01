@@ -30,4 +30,6 @@
 ## User Interface Screens
 
 <img width="955" height="778" alt="image" src="https://github.com/user-attachments/assets/38e03dc6-a1bc-407c-96d5-60a1c81e4d41" />
+<img width="914" height="775" alt="image" src="https://github.com/user-attachments/assets/d6cd1ff9-3c62-4a85-891e-66b096aafa61" />
+
 
