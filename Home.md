@@ -43,6 +43,8 @@ Welcome to the event-app wiki!
 * [User Interface Mockup](User-Interface-Mockup)
 * [CRC Cards](CRC-Cards)
 * [Work Distribution](Work-Distribution-Part-4)
+* [storyboard](UI Storyboards)
+
 
 
 
