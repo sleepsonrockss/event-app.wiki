@@ -30,18 +30,10 @@
 
 
 
-## Storyboarding flows
-
-
-
-<img width="1890" height="661" alt="Screenshot 2025-12-01 at 11 03 58 AM" src="https://github.com/user-attachments/assets/0077db93-1297-4a9f-bc8d-54f6aebcd293" />
-<img width="1903" height="745" alt="Screenshot 2025-12-01 at 11 05 57 AM" src="https://github.com/user-attachments/assets/a5b2da6b-3f1e-4822-a6dc-2e4197238e6c" />
-<img width="1768" height="701" alt="Screenshot 2025-12-01 at 11 06 26 AM" src="https://github.com/user-attachments/assets/3806a5b5-9a18-4af0-9965-24fb99a3f383" />
-<img width="1877" height="647" alt="Screenshot 2025-12-01 at 11 06 51 AM" src="https://github.com/user-attachments/assets/5059d22d-2321-4158-ab88-6bdcf7bad821" />
-<img width="1320" height="712" alt="Screenshot 2025-12-01 at 11 07 16 AM" src="https://github.com/user-attachments/assets/7482b66c-3e1d-45ca-b2f6-f0264b5df482" />
-
 
 **Proposed Story Board Use Case Flows:**
+
+**Used in Project Part 2 and Part 3, we made a separate page for Project Part 4 named StoryBoards**
 
 
 
